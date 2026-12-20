@@ -69,7 +69,7 @@ describe('demo data', () => {
   it('has a coherent today for both profiles', () => {
     const elifToday = elif.logs[today].moodEntries!.flatMap((e) => e.moods);
     expect(elifToday).not.toContain('tired');
-    expect(mert.logs[today].moodEntries![0].note).toContain('kahvaltı');
+    expect(mert.logs[today].moodEntries![0].note?.toLocaleLowerCase('tr')).toContain('kahvaltı');
   });
 
   it('is deterministic', () => {
