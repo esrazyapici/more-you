@@ -49,6 +49,29 @@ describe('demo data', () => {
     expect(sharesFor(revoked, mert.id)).toHaveLength(0);
   });
 
+  it('tells a consistent story: notes that mention the other person match their entries that day', () => {
+    const notesOf = (l: (typeof elif.logs)[string]) => [l.note ?? '', ...(l.moodEntries ?? []).map((e) => e.note ?? '')].join(' ');
+    for (const [day, log] of Object.entries(elif.logs)) {
+      if (notesOf(log).includes('Mert')) expect(mert.logs[day]).toBeDefined();
+    }
+    for (const [day, log] of Object.entries(mert.logs)) {
+      if (notesOf(log).includes('Elif')) expect(elif.logs[day]).toBeDefined();
+    }
+  });
+
+  it('uses moods that fit the cycle phase (in pain only on period days)', () => {
+    for (const [day, log] of Object.entries(elif.logs)) {
+      const moods = (log.moodEntries ?? []).flatMap((e) => e.moods);
+      if (moods.includes('inPain') || log.pain !== undefined) expect(elif.periodDays).toContain(day);
+    }
+  });
+
+  it('has a coherent today for both profiles', () => {
+    const elifToday = elif.logs[today].moodEntries!.flatMap((e) => e.moods);
+    expect(elifToday).not.toContain('tired');
+    expect(mert.logs[today].moodEntries![0].note).toContain('kahvaltı');
+  });
+
   it('is deterministic', () => {
     expect(JSON.stringify(buildDemoState('tr', today))).toBe(JSON.stringify(state));
   });
