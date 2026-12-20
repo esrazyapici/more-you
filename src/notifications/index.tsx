@@ -23,6 +23,7 @@ const ACTION_STARTED = 'started';
 const ACTION_NOT_YET = 'not-yet';
 const ACTION_OFF = 'off';
 const MAX_SCHEDULED = 24;
+const MOOD_REMINDER_ID = 'daily-mood';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -116,6 +117,15 @@ export function NotificationBridge() {
         await setupChannelsAndCategories(t);
         await Notifications.cancelAllScheduledNotificationsAsync();
         if ((await getNotificationPermission()) !== 'granted' || cancelled) return;
+        if (state.settings.moodReminder) {
+          // Soru genel bir metindir; sağlık ayrıntısı içermez.
+          const [hour, minute] = state.settings.moodReminderTime.split(':').map(Number);
+          await Notifications.scheduleNotificationAsync({
+            identifier: MOOD_REMINDER_ID,
+            content: { title: t.notifications.genericTitle, body: t.mood.notifBody, data: { kind: 'mood' } },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: CHANNEL_ID },
+          });
+        }
         const planned = planNotifications(state, new Date()).slice(0, MAX_SCHEDULED);
         for (const n of planned) {
           await Notifications.scheduleNotificationAsync({
@@ -144,6 +154,11 @@ export function NotificationBridge() {
     handled.current = id;
     const s = storeRef.current;
     const data = response.notification.request.content.data as { profileId?: string; kind?: string } | undefined;
+    if (data?.kind === 'mood') {
+      router.navigate('/');
+      Notifications.clearLastNotificationResponse();
+      return;
+    }
     const profileId = data?.profileId;
     if (!profileId || !s.state.profiles.some((p) => p.id === profileId)) return;
     s.setActiveProfile(profileId);

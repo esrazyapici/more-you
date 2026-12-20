@@ -6,6 +6,7 @@ import { format, formatDate, type Translation } from '@/i18n/translations';
 
 import { periodStarts, predict } from './cycle';
 import { addDays, type ISODate } from './dates';
+import { MOOD_EMOJI } from './mood';
 import type { Invite, Profile, SharePermissions } from './types';
 
 export function sharedCount(permissions: SharePermissions): number {
@@ -45,7 +46,14 @@ export function buildSummary(profile: Profile, invite: Invite, t: Translation, t
       const log = profile.logs[day];
       if (!log) continue;
       const parts: string[] = [];
-      if (perms.mood && log.mood) parts.push(`${t.log.mood}: ${t.log.moods[log.mood - 1]}`);
+      if (perms.mood && log.moodEntries?.length) {
+        const moods = log.moodEntries
+          .map((e) => e.moods.map((m) => `${MOOD_EMOJI[m]} ${t.mood.names[m]}`).join(', '))
+          .join(' → ');
+        parts.push(`${t.log.mood}: ${moods}`);
+      } else if (perms.mood && log.mood) {
+        parts.push(`${t.log.mood}: ${t.log.moods[log.mood - 1]}`);
+      }
       if (perms.pain && log.pain !== undefined) parts.push(`${t.log.pain}: ${t.log.pains[log.pain]}`);
       if (perms.symptoms && log.symptoms.length) {
         parts.push(
@@ -53,6 +61,9 @@ export function buildSummary(profile: Profile, invite: Invite, t: Translation, t
         );
       }
       if (perms.notes && log.note) parts.push(`${t.log.note}: ${log.note}`);
+      if (perms.notes && perms.mood) {
+        for (const e of log.moodEntries ?? []) if (e.note) parts.push(`${t.mood.note}: ${e.note}`);
+      }
       if (parts.length) lines.push(`${formatDate(day, t)} — ${parts.join(' · ')}`);
     }
   }

@@ -23,7 +23,7 @@ function state(overrides: Partial<ReturnType<typeof defaultReminderState>> = {})
     activeProfileId: 'p1',
     profiles: [profile],
     reminders: { p1: { ...defaultReminderState(), ...overrides } },
-    settings: { detailedNotifications: false, notifyHour: 10 },
+    settings: { detailedNotifications: false, notifyHour: 10, moodReminder: false, moodReminderTime: '20:00' },
   };
 }
 

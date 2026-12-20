@@ -12,7 +12,32 @@ export type CycleSettings = {
   goal: PregnancyGoal | null;
 };
 
+/** Gün içindeki tek bir ruh hâli kaydı: bir veya birden fazla emoji, isteğe bağlı saat ve not. */
+export type MoodEntry = {
+  id: string;
+  moods: MoodKey[];
+  /** 'SS:DD' (24 saat). İsteğe bağlı. */
+  time?: string;
+  note?: string;
+  createdAt: string;
+};
+
+export type MoodKey =
+  | 'happy'
+  | 'cheerful'
+  | 'calm'
+  | 'neutral'
+  | 'sad'
+  | 'anxious'
+  | 'tired'
+  | 'sleepy'
+  | 'inPain'
+  | 'irritated';
+
 export type DailyLog = {
+  /** Gün içindeki ruh hâli kayıtları (birden fazla olabilir). */
+  moodEntries?: MoodEntry[];
+  /** Eski sürümden kalan 1-5 ölçeği; yeni kayıtlarda kullanılmaz. */
   mood?: number; // 1-5
   energy?: number; // 1-5
   pain?: number; // 0-3
@@ -71,6 +96,10 @@ export type AppSettings = {
   /** Kilit ekranında ayrıntı göster (varsayılan kapalı: yalnızca genel metin). */
   detailedNotifications: boolean;
   notifyHour: number;
+  /** Günlük "Bugün nasıl hissediyorsun?" hatırlatması (varsayılan kapalı). */
+  moodReminder: boolean;
+  /** Hatırlatma saati, 'SS:DD'. */
+  moodReminderTime: string;
 };
 
 export type AppState = {

@@ -3,11 +3,11 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { Button, Card, Screen, SectionTitle, Segmented, Small, SwitchRow, Title } from '@/components/ui';
+import { Button, Card, Divider, Screen, SectionTitle, Segmented, Small, Stepper, SwitchRow, Title } from '@/components/ui';
 import { buildExport } from '@/domain/export';
 import { todayISO } from '@/domain/dates';
 import type { Gender, Language, PregnancyGoal } from '@/domain/types';
-import { format } from '@/i18n/translations';
+import { format, formatTime } from '@/i18n/translations';
 import { confirmAction, showMessage } from '@/lib/dialog';
 import { exportJSON } from '@/lib/export-data';
 import {
@@ -118,6 +118,23 @@ export default function Settings() {
       <SectionTitle>{t.settings.notifications}</SectionTitle>
       <Card>
         <SwitchRow
+          label={t.mood.reminder}
+          hint={t.mood.reminderHint}
+          value={state.settings.moodReminder}
+          onChange={(v) => (v ? enable(() => updateSettings({ moodReminder: true })) : updateSettings({ moodReminder: false }))}
+        />
+        {state.settings.moodReminder ? (
+          <Stepper
+            label={t.mood.reminderTime}
+            value={toSlot(state.settings.moodReminderTime)}
+            min={0}
+            max={95}
+            onChange={(slot) => updateSettings({ moodReminderTime: fromSlot(slot) })}
+            format={(slot) => formatTime(fromSlot(slot), t)}
+          />
+        ) : null}
+        <Divider />
+        <SwitchRow
           label={t.settings.lateReminders}
           hint={t.settings.lateRemindersHint}
           value={reminder.lateReminders}
@@ -166,4 +183,14 @@ export default function Settings() {
       <Small style={{ textAlign: 'center' }}>{format(t.settings.version, { v: Constants.expoConfig?.version ?? '1.0.0' })}</Small>
     </Screen>
   );
+}
+
+/** 15 dakikalık dilimler: 0 → 00:00, 95 → 23:45 */
+function toSlot(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 4 + Math.round(m / 15);
+}
+
+function fromSlot(slot: number): string {
+  return `${String(Math.floor(slot / 4)).padStart(2, '0')}:${String((slot % 4) * 15).padStart(2, '0')}`;
 }

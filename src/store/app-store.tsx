@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native';
 
 import { periodRange, predict, snoozeDays } from '@/domain/cycle';
+import { isEmptyLog, removeEntry, upsertEntry } from '@/domain/mood';
 import { addDays, todayISO, type ISODate } from '@/domain/dates';
 import {
   defaultReminderState,
@@ -13,6 +14,7 @@ import {
   type Gender,
   type Invite,
   type Language,
+  type MoodEntry,
   type Profile,
   type ReminderState,
   type SharePermissions,
@@ -35,7 +37,7 @@ export function initialState(): AppState {
     activeProfileId: null,
     profiles: [],
     reminders: {},
-    settings: { detailedNotifications: false, notifyHour: 10 },
+    settings: { detailedNotifications: false, notifyHour: 10, moodReminder: false, moodReminderTime: '20:00' },
   };
 }
 
@@ -77,7 +79,11 @@ type Store = {
   setGoal: (id: string, goal: CycleSettings['goal']) => void;
   togglePeriodDay: (id: string, day: ISODate, on: boolean) => void;
   markPeriodStarted: (id: string, day: ISODate) => void;
+  /** Günün diğer kayıtlarını kaydeder; ruh hâli kayıtları korunur. null: o günü tamamen temizler. */
   saveLog: (id: string, day: ISODate, log: DailyLog | null) => void;
+  /** Ruh hâli kaydı ekler veya günceller (id verilmezse yeni kayıt). */
+  saveMoodEntry: (id: string, day: ISODate, entry: Omit<MoodEntry, 'id' | 'createdAt'> & { id?: string }) => string;
+  deleteMoodEntry: (id: string, day: ISODate, entryId: string) => void;
   createInvite: (profileId: string, name: string, permissions: SharePermissions) => Invite;
   updateInvite: (profileId: string, inviteId: string, patch: Partial<Pick<Invite, 'permissions' | 'revoked'>>) => void;
   removeInvite: (profileId: string, inviteId: string) => void;
@@ -186,7 +192,34 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const saveLog = (id: string, day: ISODate, log: DailyLog | null) =>
       mutateProfile(id, (p) => {
         const logs = { ...p.logs };
-        if (log) logs[day] = log;
+        const existing = logs[day];
+        const next: DailyLog | null = log
+          ? {
+              ...log,
+              ...(existing?.moodEntries?.length ? { moodEntries: existing.moodEntries } : {}),
+              ...(existing?.mood !== undefined ? { mood: existing.mood } : {}),
+            }
+          : null;
+        if (next && !isEmptyLog(next)) logs[day] = next;
+        else delete logs[day];
+        return { ...p, logs };
+      });
+
+    const saveMoodEntry = (id: string, day: ISODate, entry: Omit<MoodEntry, 'id' | 'createdAt'> & { id?: string }) => {
+      const entryId = entry.id ?? newId();
+      mutateProfile(id, (p) => {
+        const previous = p.logs[day]?.moodEntries?.find((e) => e.id === entryId);
+        const full: MoodEntry = { ...entry, id: entryId, createdAt: previous?.createdAt ?? new Date().toISOString() };
+        return { ...p, logs: { ...p.logs, [day]: upsertEntry(p.logs[day], full) } };
+      });
+      return entryId;
+    };
+
+    const deleteMoodEntry = (id: string, day: ISODate, entryId: string) =>
+      mutateProfile(id, (p) => {
+        const logs = { ...p.logs };
+        const next = removeEntry(logs[day], entryId);
+        if (next) logs[day] = next;
         else delete logs[day];
         return { ...p, logs };
       });
@@ -265,6 +298,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       togglePeriodDay,
       markPeriodStarted,
       saveLog,
+      saveMoodEntry,
+      deleteMoodEntry,
       createInvite,
       updateInvite,
       removeInvite,

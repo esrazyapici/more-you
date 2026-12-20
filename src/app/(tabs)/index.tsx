@@ -1,26 +1,45 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { Body, Button, Card, EstimateBadge, Row, Screen, Small, Title } from '@/components/ui';
+import { MonthCalendar } from '@/components/month-calendar';
+import { MoodEntryRow, MoodPicker } from '@/components/mood';
+import { Body, Button, Card, Divider, EstimateBadge, Icon, Row, Screen, Small } from '@/components/ui';
 import { colors, space, type } from '@/constants/theme';
-import { predict, shouldShowLateCheck } from '@/domain/cycle';
+import { predict, shouldShowLateCheck, upcomingPeriods } from '@/domain/cycle';
 import { diffDays, todayISO } from '@/domain/dates';
-import { format, formatDate } from '@/i18n/translations';
+import { nowTime } from '@/domain/mood';
+import type { MoodKey } from '@/domain/types';
+import { format, formatDate, formatTime } from '@/i18n/translations';
 import { useStore } from '@/store/app-store';
 
-export default function Today() {
-  const { t, profile, reminder, markPeriodStarted, answerNotYet, updateReminder } = useStore();
+export default function Home() {
+  const { t, language, profile, reminder, markPeriodStarted, answerNotYet, updateReminder, saveMoodEntry } = useStore();
   const [notice, setNotice] = useState<string | null>(null);
+  const [selected, setSelected] = useState<MoodKey[]>([]);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   if (!profile) return null;
 
   const today = todayISO();
   const p = predict(profile, today);
-  const log = profile.logs[today];
+  const entries = profile.logs[today]?.moodEntries ?? [];
   const isPeriodToday = profile.periodDays.includes(today);
   const showLate = shouldShowLateCheck(profile, reminder, today);
   const goal = profile.cycle?.goal ?? null;
-  const openLog = () => router.push({ pathname: '/log', params: { date: today } });
+  const openDay = (date: string) => router.push({ pathname: '/log', params: { date } });
+
+  const toggle = (k: MoodKey) => {
+    setSavedAt(null);
+    setSelected((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
+  };
+
+  const quickSave = () => {
+    if (!selected.length) return;
+    const time = nowTime();
+    saveMoodEntry(profile.id, today, { moods: selected, time });
+    setSelected([]);
+    setSavedAt(time);
+  };
 
   let nextText = '';
   let fertileText: string | null = null;
@@ -38,9 +57,30 @@ export default function Today() {
 
   return (
     <Screen safeTop>
-      <Title subtitle={formatDate(today, t, { weekday: 'long', day: 'numeric', month: 'long' })}>
-        {format(t.today.greeting, { name: profile.name })}
-      </Title>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.xs }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[type.small, { textTransform: 'capitalize' }]}>
+            {formatDate(today, t, { weekday: 'long', day: 'numeric', month: 'long' })}
+          </Text>
+          <Text style={type.title} accessibilityRole="header">
+            {format(t.today.greeting, { name: profile.name })}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.tabs.profiles}
+          onPress={() => router.push('/profiles')}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: colors.primarySoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <Text style={[type.heading, { color: colors.primary }]}>{profile.name.slice(0, 1).toLocaleUpperCase(t.locale)}</Text>
+        </Pressable>
+      </View>
 
       {notice ? (
         <Card tone="primary">
@@ -77,21 +117,108 @@ export default function Today() {
         </Card>
       ) : null}
 
+      {/* Günlük ruh hâli */}
+      <Card style={{ gap: space.md }}>
+        <View style={{ gap: 4 }}>
+          <Text style={[type.heading, { fontSize: 20 }]}>{t.mood.question}</Text>
+          <Small>{entries.length ? t.mood.addAnother : t.mood.questionHint}</Small>
+        </View>
+        <MoodPicker selected={selected} onToggle={toggle} t={t} />
+        {selected.length ? (
+          <View style={{ gap: space.xs }}>
+            <Button label={`${t.mood.saveNow} · ${formatTime(nowTime(), t)}`} onPress={quickSave} />
+            <Button
+              label={t.mood.addDetails}
+              variant="ghost"
+              compact
+              onPress={() => {
+                router.push({ pathname: '/mood', params: { date: today, moods: selected.join(',') } });
+                setSelected([]);
+              }}
+            />
+          </View>
+        ) : null}
+        {savedAt ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={18} color={colors.sage} />
+            <Small style={{ color: colors.sage, fontWeight: '600' }}>{format(t.mood.savedAt, { time: formatTime(savedAt, t) })}</Small>
+          </View>
+        ) : null}
+
+        {entries.length ? (
+          <View>
+            <Divider />
+            <Text style={[type.small, { fontWeight: '600', color: colors.text, marginTop: space.xs }]}>{t.mood.todayEntries}</Text>
+            {entries.map((e) => (
+              <MoodEntryRow
+                key={e.id}
+                entry={e}
+                t={t}
+                onPress={() => router.push({ pathname: '/mood', params: { date: today, entryId: e.id } })}
+              />
+            ))}
+          </View>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => openDay(today)}
+          style={({ pressed }) => [
+            { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 },
+            pressed && { opacity: 0.6 },
+          ]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[type.body, { color: colors.primary, fontWeight: '600' }]}>{t.mood.openDay}</Text>
+            <Small>{isPeriodToday ? t.today.periodToday : t.mood.otherHint}</Small>
+          </View>
+          <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} color={colors.primary} />
+        </Pressable>
+      </Card>
+
+      {/* Takvim */}
+      <Card style={{ paddingHorizontal: space.md }}>
+        <MonthCalendar profile={profile} today={today} language={language} t={t} onPressDay={openDay} />
+      </Card>
+
+      {/* Döngü özeti */}
       {p ? (
         <Card>
           <EstimateBadge label={t.common.estimate} />
-          <Text style={[type.title, { fontSize: 30 }]}>{format(t.today.cycleDay, { n: p.cycleDay })}</Text>
+          <Text style={[type.title, { fontSize: 24 }]}>{format(t.today.cycleDay, { n: p.cycleDay })}</Text>
           <View style={{ gap: space.sm }}>
-            <InfoLine color={colors.period} text={`${nextText} · ${formatDate(p.nextStart, t)}`} />
+            <InfoLine color={colors.period} dashed text={`${nextText} · ${formatDate(p.nextStart, t)}`} />
             {fertileText ? (
               <InfoLine
                 color={colors.fertile}
+                dashed
                 text={`${fertileText} · ${formatDate(p.fertileStart, t)} – ${formatDate(p.fertileEnd, t)}`}
               />
             ) : null}
           </View>
+          <Divider />
+          <Text style={[type.small, { fontWeight: '600', color: colors.text }]}>{t.calendar.upcoming}</Text>
+          {upcomingPeriods(profile, today, 3).map((u) => (
+            <View key={u.start} style={{ gap: 1 }}>
+              <Body>
+                {format(t.calendar.periodOn, { date: formatDate(u.start, t, { day: 'numeric', month: 'long', year: 'numeric' }) })}
+              </Body>
+              <Small>{format(t.calendar.fertileRange, { from: formatDate(u.fertileStart, t), to: formatDate(u.fertileEnd, t) })}</Small>
+            </View>
+          ))}
           <Small style={{ marginTop: space.xs }}>{t.today.disclaimer}</Small>
           {goal === 'avoiding' ? <Small style={{ color: '#8A5A1F' }}>{t.today.avoidingShort}</Small> : null}
+          {!isPeriodToday && !showLate ? (
+            <Row>
+              <Button
+                label={t.today.markPeriod}
+                variant="secondary"
+                compact
+                onPress={() => {
+                  markPeriodStarted(profile.id, today);
+                  setNotice(t.today.periodToday);
+                }}
+              />
+            </Row>
+          ) : null}
         </Card>
       ) : profile.cycle ? null : (
         <Card muted>
@@ -102,35 +229,24 @@ export default function Today() {
           </Row>
         </Card>
       )}
-
-      <Card>
-        <Text style={type.heading}>{t.today.howAreYou}</Text>
-        {log || isPeriodToday ? (
-          <View style={{ gap: 4 }}>
-            {log ? <Small>{t.today.loggedSummary}</Small> : null}
-            {isPeriodToday ? <Small>{t.today.periodToday}</Small> : null}
-          </View>
-        ) : null}
-        <Button label={log ? t.today.editToday : t.today.logToday} onPress={openLog} />
-        {profile.cycle && !isPeriodToday && !showLate ? (
-          <Button
-            label={t.today.markPeriod}
-            variant="ghost"
-            onPress={() => {
-              markPeriodStarted(profile.id, today);
-              setNotice(t.today.periodToday);
-            }}
-          />
-        ) : null}
-      </Card>
     </Screen>
   );
 }
 
-function InfoLine({ color, text }: { color: string; text: string }) {
+function InfoLine({ color, text, dashed }: { color: string; text: string; dashed?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
+      <View
+        style={{
+          width: 12,
+          height: 12,
+          borderRadius: 4,
+          borderWidth: 1.5,
+          borderColor: color,
+          borderStyle: dashed ? 'dashed' : 'solid',
+          backgroundColor: color + '33',
+        }}
+      />
       <Body style={{ flex: 1 }}>{text}</Body>
     </View>
   );

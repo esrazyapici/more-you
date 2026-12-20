@@ -26,15 +26,6 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="calendar"
-        options={{
-          title: t.tabs.calendar,
-          tabBarIcon: ({ color }) => (
-            <Icon name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="profiles"
         options={{
           title: t.tabs.profiles,

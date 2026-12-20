@@ -1,20 +1,22 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Text, View } from 'react-native';
 
-import { Button, Card, Chip, Field, Row, Screen, SectionTitle, Small, SwitchRow } from '@/components/ui';
-import { colors } from '@/constants/theme';
+import { MoodEntryRow } from '@/components/mood';
+import { Button, Card, Chip, Divider, Field, Row, Screen, Small, SwitchRow } from '@/components/ui';
+import { colors, space, type } from '@/constants/theme';
 import { isValidISO, todayISO } from '@/domain/dates';
 import { SYMPTOMS, type DailyLog } from '@/domain/types';
-import { formatDate } from '@/i18n/translations';
+import { format, formatDate } from '@/i18n/translations';
+import { confirmAction } from '@/lib/dialog';
 import { useStore } from '@/store/app-store';
 
-export default function LogScreen() {
+export default function DayScreen() {
   const params = useLocalSearchParams<{ date?: string }>();
   const date = params.date && isValidISO(params.date) ? params.date : todayISO();
-  const { t, profile, saveLog, togglePeriodDay } = useStore();
+  const { t, profile, saveLog, togglePeriodDay, deleteMoodEntry } = useStore();
 
   const existing = profile?.logs[date];
-  const [mood, setMood] = useState<number | undefined>(existing?.mood);
   const [energy, setEnergy] = useState<number | undefined>(existing?.energy);
   const [pain, setPain] = useState<number | undefined>(existing?.pain);
   const [symptoms, setSymptoms] = useState<string[]>(existing?.symptoms ?? []);
@@ -23,88 +25,134 @@ export default function LogScreen() {
 
   if (!profile) return null;
 
+  const entries = existing?.moodEntries ?? [];
   const toggle = <T,>(current: T | undefined, value: T) => (current === value ? undefined : value);
 
   const save = () => {
     const log: DailyLog = { symptoms };
-    if (mood !== undefined) log.mood = mood;
     if (energy !== undefined) log.energy = energy;
     if (pain !== undefined) log.pain = pain;
     if (note.trim()) log.note = note.trim();
-    const empty = log.mood === undefined && log.energy === undefined && log.pain === undefined && !symptoms.length && !log.note;
-    saveLog(profile.id, date, empty ? null : log);
+    // Ruh hâli kayıtları store tarafından korunur; boş gün kaydedilmez.
+    saveLog(profile.id, date, log);
     if (period !== profile.periodDays.includes(date)) togglePeriodDay(profile.id, date, period);
     router.back();
   };
 
-  const clear = () => {
-    saveLog(profile.id, date, null);
-    if (profile.periodDays.includes(date)) togglePeriodDay(profile.id, date, false);
-    router.back();
-  };
+  const clearDay = () =>
+    confirmAction({
+      title: t.log.clear,
+      message: t.mood.clearConfirm,
+      confirmLabel: t.common.delete,
+      cancelLabel: t.common.cancel,
+      destructive: true,
+      onConfirm: () => {
+        saveLog(profile.id, date, null);
+        if (profile.periodDays.includes(date)) togglePeriodDay(profile.id, date, false);
+        router.back();
+      },
+    });
 
   return (
     <Screen footer={<Button label={t.common.save} onPress={save} />}>
       <Stack.Screen options={{ title: formatDate(date, t, { day: 'numeric', month: 'long', weekday: 'long' }) }} />
 
+      {/* Ruh hâli kayıtları */}
       <Card>
-        <SwitchRow label={t.log.period} value={period} onChange={setPeriod} />
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Text style={type.heading}>{t.mood.entriesTitle}</Text>
+          {entries.length ? <Small>{format(t.mood.entriesCount, { n: entries.length })}</Small> : null}
+        </View>
+        {entries.length === 0 ? (
+          <Small style={{ paddingVertical: space.sm }}>{t.mood.noEntries}</Small>
+        ) : (
+          entries.map((e, i) => (
+            <View key={e.id}>
+              {i > 0 ? <Divider /> : null}
+              <MoodEntryRow
+                entry={e}
+                t={t}
+                onPress={() => router.push({ pathname: '/mood', params: { date, entryId: e.id } })}
+                onDelete={() =>
+                  confirmAction({
+                    title: t.mood.delete,
+                    message: t.mood.deleteConfirm,
+                    confirmLabel: t.common.delete,
+                    cancelLabel: t.common.cancel,
+                    destructive: true,
+                    onConfirm: () => deleteMoodEntry(profile.id, date, e.id),
+                  })
+                }
+              />
+            </View>
+          ))
+        )}
+        <Button
+          label={t.mood.addEntry}
+          variant="secondary"
+          icon={{ ios: 'plus', android: 'add', web: 'add' }}
+          onPress={() => router.push({ pathname: '/mood', params: { date } })}
+        />
+        <Small style={{ textAlign: 'center' }}>{t.mood.instant}</Small>
       </Card>
 
-      <SectionTitle>{t.log.mood}</SectionTitle>
-      <Row>
-        {t.log.moods.map((label, i) => (
-          <Chip key={label} label={label} selected={mood === i + 1} onPress={() => setMood(toggle(mood, i + 1))} />
-        ))}
-      </Row>
+      {/* Diğer kayıtlar */}
+      <Card style={{ gap: space.md }}>
+        <View style={{ gap: 2 }}>
+          <Text style={type.heading}>{t.mood.otherTitle}</Text>
+          <Small>{t.mood.otherHint}</Small>
+        </View>
+        <SwitchRow label={t.log.period} value={period} onChange={setPeriod} />
+        <Divider />
 
-      <SectionTitle>{t.log.energy}</SectionTitle>
-      <Row>
-        {t.log.energies.map((label, i) => (
-          <Chip
-            key={label}
-            label={label}
-            color={colors.sage}
-            selected={energy === i + 1}
-            onPress={() => setEnergy(toggle(energy, i + 1))}
-          />
-        ))}
-      </Row>
+        <Text style={type.small}>{t.log.energy}</Text>
+        <Row>
+          {t.log.energies.map((label, i) => (
+            <Chip
+              key={label}
+              label={label}
+              color={colors.sage}
+              selected={energy === i + 1}
+              onPress={() => setEnergy(toggle(energy, i + 1))}
+            />
+          ))}
+        </Row>
 
-      <SectionTitle>{t.log.pain}</SectionTitle>
-      <Row>
-        {t.log.pains.map((label, i) => (
-          <Chip key={label} label={label} color={colors.period} selected={pain === i} onPress={() => setPain(toggle(pain, i))} />
-        ))}
-      </Row>
+        <Text style={type.small}>{t.log.pain}</Text>
+        <Row>
+          {t.log.pains.map((label, i) => (
+            <Chip key={label} label={label} color={colors.period} selected={pain === i} onPress={() => setPain(toggle(pain, i))} />
+          ))}
+        </Row>
 
-      <SectionTitle>{t.log.symptoms}</SectionTitle>
-      <Row>
-        {SYMPTOMS.map((s) => (
-          <Chip
-            key={s}
-            label={t.log.symptomNames[s]}
-            color={colors.textSoft}
-            selected={symptoms.includes(s)}
-            onPress={() => setSymptoms((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]))}
-          />
-        ))}
-      </Row>
+        <Text style={type.small}>{t.log.symptoms}</Text>
+        <Row>
+          {SYMPTOMS.map((s) => (
+            <Chip
+              key={s}
+              label={t.log.symptomNames[s]}
+              color={colors.textSoft}
+              selected={symptoms.includes(s)}
+              onPress={() => setSymptoms((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]))}
+            />
+          ))}
+        </Row>
 
-      <Field
-        label={t.log.note}
-        placeholder={t.log.notePlaceholder}
-        value={note}
-        onChangeText={setNote}
-        multiline
-        maxLength={1000}
-      />
+        <Field
+          label={t.log.note}
+          placeholder={t.log.notePlaceholder}
+          value={note}
+          onChangeText={setNote}
+          multiline
+          maxLength={1000}
+        />
+      </Card>
 
       <Card muted>
-        <Small>{t.log.private}</Small>
+        <Small>{t.mood.private}</Small>
       </Card>
 
-      {existing || profile.periodDays.includes(date) ? <Button label={t.log.clear} variant="ghost" onPress={clear} /> : null}
+      {existing || profile.periodDays.includes(date) ? <Button label={t.log.clear} variant="ghost" onPress={clearDay} /> : null}
     </Screen>
   );
 }

@@ -31,7 +31,8 @@ function RootStack() {
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-      <Stack.Screen name="log" options={{ title: t.log.title, presentation: 'modal' }} />
+      <Stack.Screen name="log" options={{ title: t.log.title }} />
+      <Stack.Screen name="mood" options={{ title: t.mood.newTitle, presentation: 'modal' }} />
       <Stack.Screen name="cycle-setup" options={{ title: t.cycleSetup.title }} />
       <Stack.Screen name="invite" options={{ title: t.invite.title }} />
       <Stack.Screen name="privacy" options={{ title: t.privacy.title }} />

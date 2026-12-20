@@ -18,15 +18,16 @@ development build gerekir: `npx expo run:ios` / `npx expo run:android` veya
 ## Kontroller
 
 ```bash
-npm test             # jest (döngü hesapları ve bildirim planı)
+npm test             # jest (döngü hesapları, ruh hâli kayıtları, bildirim planı)
 npx tsc --noEmit
 npx expo lint
 ```
 
 ## Yapı
 
-- `src/app/` – rotalar (onboarding, sekmeler, log, cycle-setup, invite, privacy)
+- `src/app/` – rotalar (onboarding, sekmeler, log = gün ekranı, mood = ruh hâli kaydı, cycle-setup, invite, privacy)
 - `src/components/ui.tsx` – ortak arayüz bileşenleri
+- `src/components/month-calendar.tsx`, `src/components/mood.tsx` – takvim ve emoji seçimi
 - `src/domain/` – tarih, döngü tahmini, paylaşım özeti, dışa aktarma (saf fonksiyonlar)
 - `src/notifications/` – yerel bildirim planı (native) ve web için no-op
 - `src/store/app-store.tsx` – tüm durum, cihazda tek JSON olarak saklanır
