@@ -3,6 +3,10 @@
 Türkçe ve İngilizce kullanılabilen, sade bir regl döngüsü ve günlük durum takip uygulaması.
 Expo (SDK 58) + Expo Router ile iOS, Android ve web'de çalışır.
 
+**Hemen dene (web):** https://esrazyapici.github.io/more-you/ · Örnek verilerle (Elif ve Mert): https://esrazyapici.github.io/more-you/?demo=1
+
+Veriler yalnızca tarayıcında (localStorage) saklanır; hiçbir sunucuya gönderilmez. Web sürümü `main` dalına her gönderimde GitHub Actions ile otomatik yayınlanır (`.github/workflows/pages.yml`).
+
 ## Çalıştırma
 
 ```bash
