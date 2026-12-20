@@ -41,3 +41,7 @@ npx expo lint
 
 Veriler yalnızca cihazda tutulur; hesap ve sunucu yoktur. Paylaşım varsayılan olarak kapalıdır.
 Tahminler takvim hesabıdır; tıbbi tanı değildir ve gebeliği önlemek için kullanılamaz.
+
+## Lisans
+
+© 2026 Esra. Tüm hakları saklıdır. Kod görüntülenebilir ancak izinsiz kopyalanamaz, değiştirilemez, dağıtılamaz veya ticari olarak kullanılamaz. Ayrıntılar: [LICENSE](LICENSE).

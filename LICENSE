@@ -1,21 +1,20 @@
-The MIT License (MIT)
+Copyright (c) 2026 Esra (github.com/esrazyapici). All rights reserved.
 
-Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
+Tüm hakları saklıdır.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This repository and its contents (source code, design, text and images) are
+the property of the copyright holder. You may view the source code on GitHub
+and use the hosted web version for personal use. Copying, modifying,
+distributing, publishing, sublicensing or selling this software or any part
+of it, or using it to build a derivative or competing product, is NOT
+permitted without prior written permission from the copyright holder.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Bu depo ve içeriği (kaynak kod, tasarım, metinler ve görseller) telif hakkı
+sahibine aittir. Kaynak kodu GitHub'da görüntüleyebilir ve yayınlanan web
+sürümünü kişisel olarak kullanabilirsiniz. Telif hakkı sahibinin önceden
+yazılı izni olmadan bu yazılımın tamamını veya bir kısmını kopyalamak,
+değiştirmek, dağıtmak, yayınlamak, alt lisanslamak, satmak ya da türev veya
+rakip bir ürün geliştirmek için kullanmak YASAKTIR.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Third-party packages used by this project remain under their own licenses.
+Bu projede kullanılan üçüncü taraf paketler kendi lisanslarına tabidir.
