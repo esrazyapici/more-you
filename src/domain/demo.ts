@@ -30,6 +30,20 @@ const NOTES: Record<Language, string[]> = {
   en: ['Morning walk felt good', 'Long meeting today', 'Coffee with friends', 'Went to bed early', 'Slight headache'],
 };
 
+/** Son günlere sabit gün notları: (kaç gün önce, not). */
+const DAY_NOTES: Record<Language, [number, string][]> = {
+  tr: [
+    [0, 'Bugün biraz yorgunum, akşam erken yatmayı düşünüyorum.'],
+    [2, 'İşte yoğun bir gündü ama akşam yürüyüşü iyi geldi.'],
+    [5, 'Annemle uzun bir telefon görüşmesi yaptık, keyfim yerinde.'],
+  ],
+  en: [
+    [0, 'A bit tired today, planning to go to bed early.'],
+    [2, 'Busy day at work, but the evening walk helped.'],
+    [5, 'Had a long call with my mom, feeling good.'],
+  ],
+};
+
 const CALM_MOODS: MoodKey[][] = [['happy'], ['calm'], ['cheerful', 'calm'], ['neutral'], ['happy', 'cheerful'], ['tired']];
 const PERIOD_MOODS: MoodKey[][] = [['tired'], ['inPain', 'tired'], ['sleepy'], ['irritated'], ['calm'], ['sad']];
 
@@ -72,7 +86,8 @@ export function buildDemoState(language: Language, today: ISODate): AppState {
     const day = addDays(today, -i);
     const onPeriod = periodDays.includes(day);
     // Bazı günler bilerek boş bırakılır: boş gün bir anlam taşımaz.
-    if (i > 0 && random() < 0.3) continue;
+    const keep = DAY_NOTES[language].some(([ago]) => ago === i);
+    if (i > 0 && !keep && random() < 0.3) continue;
     let log: DailyLog | undefined = { symptoms: [] };
     if (onPeriod) {
       log.pain = Math.min(3, 1 + Math.floor(random() * 3));
@@ -82,6 +97,8 @@ export function buildDemoState(language: Language, today: ISODate): AppState {
       log.energy = 3 + Math.floor(random() * 3);
     }
     log = addMoods(log, day, random, onPeriod ? PERIOD_MOODS : CALM_MOODS, notes, i === 0 ? 1 : 1 + Math.floor(random() * 2));
+    const dayNote = DAY_NOTES[language].find(([ago]) => ago === i);
+    if (log && dayNote) log = { ...log, note: dayNote[1] };
     if (log) elifLogs[day] = log;
   }
 
@@ -118,8 +135,15 @@ export function buildDemoState(language: Language, today: ISODate): AppState {
         name: 'Mert',
         code: 'DEMO-2026',
         createdAt: `${addDays(today, -40)}T10:00:00.000Z`,
-        // Yalnızca açıkça seçilenler paylaşılır; ağrı, belirtiler ve notlar kapalı.
-        permissions: { ...emptyPermissions(), periodDates: true, predictions: true, supportReminders: true, mood: true },
+        // Yalnızca açıkça seçilenler paylaşılır: notlar açık; ağrı ve belirtiler kapalı.
+        permissions: {
+          ...emptyPermissions(),
+          periodDates: true,
+          predictions: true,
+          supportReminders: true,
+          mood: true,
+          notes: true,
+        },
         revoked: false,
         profileId: mert.id,
       },

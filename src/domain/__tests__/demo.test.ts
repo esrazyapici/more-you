@@ -29,14 +29,15 @@ describe('demo data', () => {
     expect(Object.keys(elif.logs).length).toBeLessThan(76);
   });
 
-  it('shares only explicitly allowed items with Mert', () => {
+  it('shares only explicitly allowed items with Mert (notes included, pain and symptoms not)', () => {
     const shares = sharesFor(state, mert.id);
     expect(shares).toHaveLength(1);
     const perms = shares[0].invite.permissions;
     expect(perms.mood).toBe(true);
     expect(perms.pain).toBe(false);
     expect(perms.symptoms).toBe(false);
-    expect(perms.notes).toBe(false);
+    expect(perms.notes).toBe(true);
+    expect(Object.values(elif.logs).filter((l) => l.note).length).toBeGreaterThanOrEqual(3);
     expect(sharesFor(state, elif.id)).toHaveLength(0);
   });
 

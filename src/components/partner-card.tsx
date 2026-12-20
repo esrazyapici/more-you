@@ -3,14 +3,14 @@ import { Text, View } from 'react-native';
 import { Body, Card, Divider, EstimateBadge, Small } from '@/components/ui';
 import { colors, space, type } from '@/constants/theme';
 import { lastPeriodStart, predict } from '@/domain/cycle';
-import { diffDays, type ISODate } from '@/domain/dates';
+import { addDays, diffDays, type ISODate } from '@/domain/dates';
 import { MOOD_EMOJI } from '@/domain/mood';
 import type { Invite, Profile } from '@/domain/types';
 import { format, formatDate, formatTime, type Translation } from '@/i18n/translations';
 
 /**
  * Başka bir profilin bu profille paylaştıkları. Yalnızca izin verilen alanlar okunur;
- * ağrı, belirtiler ve notlar bu kartta hiç gösterilmez.
+ * notlar yalnızca "Özel notlar" izni açıksa gösterilir. Ağrı ve belirtiler bu kartta gösterilmez.
  */
 export function PartnerCard({ owner, invite, t, today }: { owner: Profile; invite: Invite; t: Translation; today: ISODate }) {
   const perms = invite.permissions;
@@ -37,6 +37,22 @@ export function PartnerCard({ owner, invite, t, today }: { owner: Profile; invit
     lines.push(format(t.partner.fertile, { from: formatDate(p.fertileStart, t), to: formatDate(p.fertileEnd, t) }));
   }
 
+  // Son 7 günün notları (gün notu ve ruh hâli kayıtlarına eklenen notlar), yeniden eskiye.
+  const notes: { key: string; day: ISODate; time?: string; text: string }[] = [];
+  if (perms.notes) {
+    for (let i = 0; i < 7; i++) {
+      const day = addDays(today, -i);
+      const log = owner.logs[day];
+      if (!log) continue;
+      const dayNotes = [...(log.moodEntries ?? [])]
+        .reverse()
+        .filter((e) => e.note)
+        .map((e) => ({ key: e.id, day, time: e.time, text: e.note! }));
+      notes.push(...dayNotes);
+      if (log.note) notes.push({ key: `${day}-note`, day, text: log.note });
+    }
+  }
+
   const moodEntries = perms.mood ? (owner.logs[today]?.moodEntries ?? []) : [];
   const hasEstimate = (perms.predictions || perms.fertileWindow) && !!p;
 
@@ -60,6 +76,25 @@ export function PartnerCard({ owner, invite, t, today }: { owner: Profile; invit
             ))
           ) : (
             <Small>{t.partner.moodNone}</Small>
+          )}
+        </View>
+      ) : null}
+
+      {perms.notes ? (
+        <View style={{ gap: 6, marginTop: space.xs }}>
+          <Text style={[type.small, { fontWeight: '600', color: colors.text }]}>{t.partner.notesTitle}</Text>
+          {notes.length ? (
+            notes.slice(0, 6).map((n) => (
+              <View key={n.key} style={{ borderLeftWidth: 3, borderLeftColor: colors.primarySoft, paddingLeft: space.sm, gap: 2 }}>
+                <Small>
+                  {n.day === today ? t.calendar.legendToday : formatDate(n.day, t, { day: 'numeric', month: 'long', weekday: 'short' })}
+                  {n.time ? ` · ${formatTime(n.time, t)}` : ''}
+                </Small>
+                <Body>{n.text}</Body>
+              </View>
+            ))
+          ) : (
+            <Small>{t.partner.notesNone}</Small>
           )}
         </View>
       ) : null}

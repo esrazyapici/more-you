@@ -1,4 +1,5 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useGlobalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { Icon } from '@/components/ui';
@@ -6,7 +7,15 @@ import { colors } from '@/constants/theme';
 import { useStore } from '@/store/app-store';
 
 export default function TabsLayout() {
-  const { state, t } = useStore();
+  const { state, t, loadDemo } = useStore();
+  const { demo } = useGlobalSearchParams<{ demo?: string }>();
+  // ?demo=1: hiç veri yoksa örnek verileri yükler; mevcut verilerin üzerine asla yazmaz.
+  const wantsDemo = demo === '1' && !state.setupDone && state.profiles.length === 0;
+  useEffect(() => {
+    if (wantsDemo) loadDemo();
+  }, [wantsDemo, loadDemo]);
+
+  if (wantsDemo) return null;
   if (!state.setupDone) return <Redirect href="/onboarding" />;
 
   return (
