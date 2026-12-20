@@ -1,56 +1,38 @@
-# Welcome to your Expo app 👋
+# More You
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Türkçe ve İngilizce kullanılabilen, sade bir regl döngüsü ve günlük durum takip uygulaması.
+Expo (SDK 58) + Expo Router ile iOS, Android ve web'de çalışır.
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Çalıştırma
 
 ```bash
-npm run reset-project
+npm install
+npm run web          # tarayıcıda
+npx expo start       # telefonda Expo Go ile (QR kodu okut)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Bildirim aksiyon düğmeleri (Reglim başladı / Henüz başlamadı / Hatırlatmaları kapat) için
+development build gerekir: `npx expo run:ios` / `npx expo run:android` veya
+`npx eas-cli@latest build --profile development`.
 
-### Other setup steps
+## Kontroller
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm test             # jest (döngü hesapları ve bildirim planı)
+npx tsc --noEmit
+npx expo lint
+```
 
-## Learn more
+## Yapı
 
-To learn more about developing your project with Expo, look at the following resources:
+- `src/app/` – rotalar (onboarding, sekmeler, log, cycle-setup, invite, privacy)
+- `src/components/ui.tsx` – ortak arayüz bileşenleri
+- `src/domain/` – tarih, döngü tahmini, paylaşım özeti, dışa aktarma (saf fonksiyonlar)
+- `src/notifications/` – yerel bildirim planı (native) ve web için no-op
+- `src/store/app-store.tsx` – tüm durum, cihazda tek JSON olarak saklanır
+- `src/i18n/translations.ts` – TR/EN metinler
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Gizlilik
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Veriler yalnızca cihazda tutulur; hesap ve sunucu yoktur. Paylaşım varsayılan olarak kapalıdır.
+Tahminler takvim hesabıdır; tıbbi tanı değildir ve gebeliği önlemek için kullanılamaz.
