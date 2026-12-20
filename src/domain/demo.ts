@@ -135,11 +135,12 @@ export function buildDemoState(language: Language, today: ISODate): AppState {
         name: 'Mert',
         code: 'DEMO-2026',
         createdAt: `${addDays(today, -40)}T10:00:00.000Z`,
-        // Yalnızca açıkça seçilenler paylaşılır: notlar açık; ağrı ve belirtiler kapalı.
+        // Yalnızca açıkça seçilenler paylaşılır: doğurganlık ve notlar açık; ağrı ve belirtiler kapalı.
         permissions: {
           ...emptyPermissions(),
           periodDates: true,
           predictions: true,
+          fertileWindow: true,
           supportReminders: true,
           mood: true,
           notes: true,

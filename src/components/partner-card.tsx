@@ -4,6 +4,7 @@ import { Body, Card, Divider, EstimateBadge, Small } from '@/components/ui';
 import { colors, space, type } from '@/constants/theme';
 import { lastPeriodStart, predict } from '@/domain/cycle';
 import { addDays, diffDays, type ISODate } from '@/domain/dates';
+import { calendarMarks, dayKind } from '@/domain/marks';
 import { MOOD_EMOJI } from '@/domain/mood';
 import type { Invite, Profile } from '@/domain/types';
 import { format, formatDate, formatTime, type Translation } from '@/i18n/translations';
@@ -109,6 +110,53 @@ export function PartnerCard({ owner, invite, t, today }: { owner: Profile; invit
       <Small>{format(t.partner.onlyAllowed, { name })}</Small>
       {hasEstimate ? <Small>{t.today.disclaimer}</Small> : null}
       <Small>{t.partner.sameDevice}</Small>
+    </Card>
+  );
+}
+
+/** Gün ekranında: başka bir profilin o gün için paylaştıkları (yalnızca izinli alanlar). */
+export function SharedDayCard({ owner, invite, t, date, today }: { owner: Profile; invite: Invite; t: Translation; date: ISODate; today: ISODate }) {
+  const perms = invite.permissions;
+  const kind = dayKind(calendarMarks(owner, today, perms), date);
+  const log = owner.logs[date];
+  const entries = perms.mood ? (log?.moodEntries ?? []) : [];
+  const noteTexts = perms.notes
+    ? [...(log?.moodEntries ?? []).filter((e) => e.note).map((e) => e.note!), ...(log?.note ? [log.note] : [])]
+    : [];
+  const kindLabel =
+    kind === 'period'
+      ? t.calendar.legendPeriod
+      : kind === 'predicted'
+        ? t.calendar.legendPredicted
+        : kind === 'peak'
+          ? t.calendar.legendPeak
+          : kind === 'fertile'
+            ? t.calendar.legendFertile
+            : null;
+  const nothing = !kindLabel && !entries.length && !noteTexts.length;
+
+  return (
+    <Card style={{ borderColor: colors.sage }}>
+      <Text style={type.heading}>{format(t.partner.dayTitle, { name: owner.name })}</Text>
+      {kindLabel ? (
+        <View style={{ gap: 4 }}>
+          {kind !== 'period' ? <EstimateBadge label={t.common.estimate} /> : null}
+          <Body>{kindLabel}</Body>
+        </View>
+      ) : null}
+      {entries.map((e) => (
+        <Body key={e.id}>
+          {e.time ? `${formatTime(e.time, t)}  ` : ''}
+          {e.moods.map((m) => `${MOOD_EMOJI[m]} ${t.mood.names[m]}`).join(', ')}
+        </Body>
+      ))}
+      {noteTexts.map((n, i) => (
+        <View key={i} style={{ borderLeftWidth: 3, borderLeftColor: colors.primarySoft, paddingLeft: space.sm }}>
+          <Body>{n}</Body>
+        </View>
+      ))}
+      {nothing ? <Small>{t.partner.dayNothing}</Small> : null}
+      <Small>{format(t.partner.onlyAllowed, { name: owner.name })}</Small>
     </Card>
   );
 }

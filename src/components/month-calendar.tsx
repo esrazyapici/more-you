@@ -3,11 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui';
 import { colors, radius, space, type } from '@/constants/theme';
-import { upcomingPeriods } from '@/domain/cycle';
 import { addDays, toISO, type ISODate } from '@/domain/dates';
+import { calendarMarks, dayKind, ALL_MARKS, type MarkVisibility } from '@/domain/marks';
 import { dayMoods, MOOD_EMOJI } from '@/domain/mood';
 import type { Language, Profile } from '@/domain/types';
-import { formatDate, type Translation } from '@/i18n/translations';
+import { format, formatDate, type Translation } from '@/i18n/translations';
 
 type Cell = { iso: ISODate; inMonth: boolean };
 
@@ -36,8 +36,12 @@ export function MonthCalendar({
   language,
   t,
   onPressDay,
+  source,
 }: {
+  /** Takvimi görüntüleyen profil (kayıt noktaları bu profile aittir). */
   profile: Profile;
+  /** Döngü işaretleri başka bir profilin paylaşımından geliyorsa: kaynak, izinler ve ad. */
+  source?: { profile: Profile; show: MarkVisibility; name: string };
   today: ISODate;
   language: Language;
   t: Translation;
@@ -47,16 +51,13 @@ export function MonthCalendar({
   const weekStartsOn = language === 'tr' ? 1 : 0;
   const isCurrentMonth = cursor.y === Number(today.slice(0, 4)) && cursor.m === Number(today.slice(5, 7)) - 1;
 
-  const marks = useMemo(() => {
-    const period = new Set(profile.periodDays);
-    const predicted = new Set<ISODate>();
-    const fertile = new Set<ISODate>();
-    for (const u of upcomingPeriods(profile, today, 8)) {
-      u.days.forEach((d) => predicted.add(d));
-      for (let d = u.fertileStart; d <= u.fertileEnd; d = addDays(d, 1)) fertile.add(d);
-    }
-    return { period, predicted, fertile };
-  }, [profile, today]);
+  const show = source?.show ?? ALL_MARKS;
+  const marks = useMemo(
+    () => calendarMarks(source?.profile ?? profile, today, source?.show ?? ALL_MARKS),
+    [profile, source, today],
+  );
+  /** Paylaşılan işaretlerde etikete kişinin adı eklenir. */
+  const label = (text: string) => (source ? format(t.calendar.sharedLabel, { name: source.name, label: text }) : text);
 
   const cells = monthGrid(cursor.y, cursor.m, weekStartsOn);
   const monthLabel = new Date(cursor.y, cursor.m, 1).toLocaleDateString(t.locale, { month: 'long', year: 'numeric' });
@@ -98,18 +99,21 @@ export function MonthCalendar({
           </Text>
         ))}
         {cells.map((c) => {
-          const isPeriod = marks.period.has(c.iso);
-          const isPredicted = !isPeriod && marks.predicted.has(c.iso);
-          const isFertile = !isPeriod && !isPredicted && marks.fertile.has(c.iso);
+          const kind = dayKind(marks, c.iso);
+          const isPeriod = kind === 'period';
+          const isPredicted = kind === 'predicted';
+          const isPeak = kind === 'peak';
+          const isFertile = kind === 'fertile';
           const log = profile.logs[c.iso];
           const moods = dayMoods(log);
           const hasLog = !!log;
           const isToday = c.iso === today;
           const labelParts = [formatDate(c.iso, t, { day: 'numeric', month: 'long', weekday: 'long' })];
           if (isToday) labelParts.push(t.calendar.legendToday);
-          if (isPeriod) labelParts.push(t.calendar.legendPeriod);
-          if (isPredicted) labelParts.push(t.calendar.legendPredicted);
-          if (isFertile) labelParts.push(t.calendar.legendFertile);
+          if (isPeriod) labelParts.push(label(t.calendar.legendPeriod));
+          if (isPredicted) labelParts.push(label(t.calendar.legendPredicted));
+          if (isPeak) labelParts.push(label(t.calendar.legendPeak));
+          if (isFertile) labelParts.push(label(t.calendar.legendFertile));
           if (moods.length) labelParts.push(moods.map((m) => t.mood.names[m]).join(', '));
           else if (hasLog) labelParts.push(t.calendar.legendLogged);
           return (
@@ -124,6 +128,7 @@ export function MonthCalendar({
                   isPeriod && { backgroundColor: colors.period, borderColor: colors.period },
                   isPredicted && styles.predicted,
                   isFertile && styles.fertile,
+                  isPeak && styles.peak,
                   pressed && { transform: [{ scale: 0.94 }] },
                 ]}>
                 <View style={[styles.num, isToday && { backgroundColor: isPeriod ? colors.white : colors.text }]}>
@@ -143,10 +148,14 @@ export function MonthCalendar({
         })}
       </View>
 
+      {source ? <Text style={[type.small, { color: colors.text }]}>{format(t.calendar.sharedCaption, { name: source.name })}</Text> : null}
       <View style={styles.legend}>
-        <Legend swatch={{ backgroundColor: colors.period, borderColor: colors.period }} label={t.calendar.legendPeriod} />
-        <Legend swatch={styles.predicted} label={t.calendar.legendPredicted} />
-        <Legend swatch={styles.fertile} label={t.calendar.legendFertile} />
+        {show.periodDates ? (
+          <Legend swatch={{ backgroundColor: colors.period, borderColor: colors.period }} label={label(t.calendar.legendPeriod)} />
+        ) : null}
+        {show.predictions ? <Legend swatch={styles.predicted} label={label(t.calendar.legendPredicted)} /> : null}
+        {show.fertileWindow ? <Legend swatch={styles.fertile} label={label(t.calendar.legendFertile)} /> : null}
+        {show.fertileWindow ? <Legend swatch={styles.peak} label={label(t.calendar.legendPeak)} /> : null}
         <Legend
           swatch={{ borderColor: colors.border, backgroundColor: colors.card }}
           dot
@@ -209,6 +218,7 @@ const styles = StyleSheet.create({
   },
   predicted: { borderColor: colors.period, borderStyle: 'dashed', backgroundColor: colors.periodSoft },
   fertile: { borderColor: colors.fertile, borderStyle: 'dashed', backgroundColor: FERTILE_BG },
+  peak: { borderColor: colors.sage, borderStyle: 'dashed', backgroundColor: '#C9DCC8' },
   num: { minWidth: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   dayText: { fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] },
   dot: { position: 'absolute', bottom: 4, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.sage },

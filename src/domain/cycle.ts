@@ -88,7 +88,7 @@ export function predict(profile: Profile, today: ISODate): Prediction | null {
 export function upcomingPeriods(profile: Profile, today: ISODate, count = 3) {
   const p = predict(profile, today);
   if (!p || !profile.cycle) return [];
-  const result: { start: ISODate; days: ISODate[]; fertileStart: ISODate; fertileEnd: ISODate }[] = [];
+  const result: { start: ISODate; days: ISODate[]; fertileStart: ISODate; fertileEnd: ISODate; ovulation: ISODate }[] = [];
   // Beklenen tarih geçtiyse bir sonraki tahmin bugünden başlatılmaz; geçmiş tahmin aynen kalır
   // (kayıt girilmemesi gecikme anlamına gelmez, yalnızca bilgi yoktur).
   for (let i = 0; i < count; i++) {
@@ -99,6 +99,7 @@ export function upcomingPeriods(profile: Profile, today: ISODate, count = 3) {
       days: periodRange(start, profile.cycle.periodLength),
       fertileStart: addDays(ov, -5),
       fertileEnd: addDays(ov, 1),
+      ovulation: ov,
     });
   }
   return result;

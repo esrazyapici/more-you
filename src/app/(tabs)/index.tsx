@@ -28,6 +28,14 @@ export default function Home() {
   const isPeriodToday = profile.periodDays.includes(today);
   const showLate = shouldShowLateCheck(profile, reminder, today);
   const goal = profile.cycle?.goal ?? null;
+  const shares = sharesFor(state, profile.id);
+  // Kendi döngü takibi yoksa takvimde, paylaşım izni olan kişinin günleri gösterilir.
+  const calendarShare = profile.cycle
+    ? undefined
+    : shares.find(({ invite: i }) => i.permissions.periodDates || i.permissions.predictions || i.permissions.fertileWindow);
+  const calendarSource = calendarShare
+    ? { profile: calendarShare.owner, show: calendarShare.invite.permissions, name: calendarShare.owner.name }
+    : undefined;
   const openDay = (date: string) => router.push({ pathname: '/log', params: { date } });
 
   const toggle = (k: MoodKey) => {
@@ -119,7 +127,7 @@ export default function Home() {
         </Card>
       ) : null}
 
-      {sharesFor(state, profile.id).map(({ owner, invite }) => (
+      {shares.map(({ owner, invite }) => (
         <PartnerCard key={invite.id} owner={owner} invite={invite} t={t} today={today} />
       ))}
 
@@ -182,7 +190,7 @@ export default function Home() {
 
       {/* Takvim */}
       <Card style={{ paddingHorizontal: space.md }}>
-        <MonthCalendar profile={profile} today={today} language={language} t={t} onPressDay={openDay} />
+        <MonthCalendar profile={profile} today={today} language={language} t={t} onPressDay={openDay} source={calendarSource} />
       </Card>
 
       {/* Döngü özeti */}
@@ -226,7 +234,7 @@ export default function Home() {
             </Row>
           ) : null}
         </Card>
-      ) : profile.cycle ? null : (
+      ) : profile.cycle || calendarSource ? null : (
         <Card muted>
           <Text style={type.heading}>{t.today.noCycle}</Text>
           <Small>{t.today.noCycleHint}</Small>

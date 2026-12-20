@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { MoodEntryRow } from '@/components/mood';
+import { SharedDayCard } from '@/components/partner-card';
 import { Button, Card, Chip, Divider, Field, Row, Screen, Small, SwitchRow } from '@/components/ui';
 import { colors, space, type } from '@/constants/theme';
 import { isValidISO, todayISO } from '@/domain/dates';
+import { sharesFor } from '@/domain/partner';
 import { SYMPTOMS, type DailyLog } from '@/domain/types';
 import { format, formatDate } from '@/i18n/translations';
 import { confirmAction } from '@/lib/dialog';
@@ -14,7 +16,7 @@ import { useStore } from '@/store/app-store';
 export default function DayScreen() {
   const params = useLocalSearchParams<{ date?: string }>();
   const date = params.date && isValidISO(params.date) ? params.date : todayISO();
-  const { t, profile, saveLog, togglePeriodDay, deleteMoodEntry } = useStore();
+  const { t, state, profile, saveLog, togglePeriodDay, deleteMoodEntry } = useStore();
 
   const existing = profile?.logs[date];
   const [energy, setEnergy] = useState<number | undefined>(existing?.energy);
@@ -56,6 +58,10 @@ export default function DayScreen() {
   return (
     <Screen footer={<Button label={t.common.save} onPress={save} />}>
       <Stack.Screen options={{ title: formatDate(date, t, { day: 'numeric', month: 'long', weekday: 'long' }) }} />
+
+      {sharesFor(state, profile.id).map(({ owner, invite }) => (
+        <SharedDayCard key={invite.id} owner={owner} invite={invite} t={t} date={date} today={todayISO()} />
+      ))}
 
       {/* Ruh hâli kayıtları */}
       <Card>
