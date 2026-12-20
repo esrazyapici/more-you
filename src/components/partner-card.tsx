@@ -1,0 +1,79 @@
+import { Text, View } from 'react-native';
+
+import { Body, Card, Divider, EstimateBadge, Small } from '@/components/ui';
+import { colors, space, type } from '@/constants/theme';
+import { lastPeriodStart, predict } from '@/domain/cycle';
+import { diffDays, type ISODate } from '@/domain/dates';
+import { MOOD_EMOJI } from '@/domain/mood';
+import type { Invite, Profile } from '@/domain/types';
+import { format, formatDate, formatTime, type Translation } from '@/i18n/translations';
+
+/**
+ * Başka bir profilin bu profille paylaştıkları. Yalnızca izin verilen alanlar okunur;
+ * ağrı, belirtiler ve notlar bu kartta hiç gösterilmez.
+ */
+export function PartnerCard({ owner, invite, t, today }: { owner: Profile; invite: Invite; t: Translation; today: ISODate }) {
+  const perms = invite.permissions;
+  const p = predict(owner, today);
+  const name = owner.name;
+  const lines: string[] = [];
+
+  if (perms.periodDates) {
+    if (owner.periodDays.includes(today)) lines.push(format(t.partner.periodNow, { name }));
+    const last = lastPeriodStart(owner, today);
+    if (last) lines.push(format(t.partner.lastStart, { date: formatDate(last, t) }));
+  }
+  if (perms.predictions && p) {
+    const until = diffDays(today, p.nextStart);
+    lines.push(
+      until > 0
+        ? format(t.partner.nextPeriod, { n: until, date: formatDate(p.nextStart, t) })
+        : until === 0
+          ? t.partner.nextPeriodToday
+          : format(t.partner.nextPeriodPassed, { date: formatDate(p.nextStart, t) }),
+    );
+  }
+  if (perms.fertileWindow && p) {
+    lines.push(format(t.partner.fertile, { from: formatDate(p.fertileStart, t), to: formatDate(p.fertileEnd, t) }));
+  }
+
+  const moodEntries = perms.mood ? (owner.logs[today]?.moodEntries ?? []) : [];
+  const hasEstimate = (perms.predictions || perms.fertileWindow) && !!p;
+
+  return (
+    <Card style={{ borderColor: colors.sage }}>
+      <Text style={type.heading}>{format(t.partner.title, { name })}</Text>
+      {hasEstimate ? <EstimateBadge label={t.common.estimate} /> : null}
+      {lines.map((l) => (
+        <Body key={l}>{l}</Body>
+      ))}
+
+      {perms.mood ? (
+        <View style={{ gap: 4, marginTop: space.xs }}>
+          <Text style={[type.small, { fontWeight: '600', color: colors.text }]}>{t.partner.moodToday}</Text>
+          {moodEntries.length ? (
+            moodEntries.map((e) => (
+              <Body key={e.id}>
+                {e.time ? `${formatTime(e.time, t)}  ` : ''}
+                {e.moods.map((m) => `${MOOD_EMOJI[m]} ${t.mood.names[m]}`).join(', ')}
+              </Body>
+            ))
+          ) : (
+            <Small>{t.partner.moodNone}</Small>
+          )}
+        </View>
+      ) : null}
+
+      {perms.supportReminders ? (
+        <View style={{ backgroundColor: colors.cardMuted, borderRadius: 12, padding: space.md, marginTop: space.xs }}>
+          <Body>💬 {t.partner.support}</Body>
+        </View>
+      ) : null}
+
+      <Divider />
+      <Small>{format(t.partner.onlyAllowed, { name })}</Small>
+      {hasEstimate ? <Small>{t.today.disclaimer}</Small> : null}
+      <Small>{t.partner.sameDevice}</Small>
+    </Card>
+  );
+}

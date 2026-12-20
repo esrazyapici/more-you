@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native';
 
 import { periodRange, predict, snoozeDays } from '@/domain/cycle';
+import { buildDemoState } from '@/domain/demo';
 import { isEmptyLog, removeEntry, upsertEntry } from '@/domain/mood';
 import { addDays, todayISO, type ISODate } from '@/domain/dates';
 import {
@@ -84,13 +85,15 @@ type Store = {
   /** Ruh hâli kaydı ekler veya günceller (id verilmezse yeni kayıt). */
   saveMoodEntry: (id: string, day: ISODate, entry: Omit<MoodEntry, 'id' | 'createdAt'> & { id?: string }) => string;
   deleteMoodEntry: (id: string, day: ISODate, entryId: string) => void;
-  createInvite: (profileId: string, name: string, permissions: SharePermissions) => Invite;
-  updateInvite: (profileId: string, inviteId: string, patch: Partial<Pick<Invite, 'permissions' | 'revoked'>>) => void;
+  createInvite: (profileId: string, name: string, permissions: SharePermissions, linkedProfileId?: string) => Invite;
+  updateInvite: (profileId: string, inviteId: string, patch: Partial<Pick<Invite, 'permissions' | 'revoked' | 'profileId'>>) => void;
   removeInvite: (profileId: string, inviteId: string) => void;
   updateReminder: (profileId: string, patch: Partial<ReminderState>) => void;
   answerNotYet: (profileId: string) => number;
   updateSettings: (patch: Partial<AppSettings>) => void;
   deleteAll: () => void;
+  /** Mevcut verilerin yerine örnek (demo) verileri yükler. */
+  loadDemo: () => void;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -144,7 +147,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
     const deleteProfile = (id: string) =>
       setState((s) => {
-        const profiles = s.profiles.filter((p) => p.id !== id);
+        const profiles = s.profiles
+          .filter((p) => p.id !== id)
+          .map((p) => ({ ...p, invites: p.invites.map((i) => (i.profileId === id ? { ...i, profileId: undefined } : i)) }));
         const { [id]: _removed, ...reminders } = s.reminders;
         return {
           ...s,
@@ -224,7 +229,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         return { ...p, logs };
       });
 
-    const createInvite = (profileId: string, name: string, permissions: SharePermissions) => {
+    const createInvite = (profileId: string, name: string, permissions: SharePermissions, linkedProfileId?: string) => {
       const invite: Invite = {
         id: newId(),
         name: name.trim(),
@@ -232,12 +237,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         createdAt: new Date().toISOString(),
         permissions: { ...emptyPermissions(), ...permissions },
         revoked: false,
+        ...(linkedProfileId ? { profileId: linkedProfileId } : {}),
       };
       mutateProfile(profileId, (p) => ({ ...p, invites: [...p.invites, invite] }));
       return invite;
     };
 
-    const updateInvite = (profileId: string, inviteId: string, patch: Partial<Pick<Invite, 'permissions' | 'revoked'>>) =>
+    const updateInvite = (profileId: string, inviteId: string, patch: Partial<Pick<Invite, 'permissions' | 'revoked' | 'profileId'>>) =>
       mutateProfile(profileId, (p) => ({
         ...p,
         invites: p.invites.map((i) => (i.id === inviteId ? { ...i, ...patch } : i)),
@@ -280,6 +286,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const updateSettings = (patch: Partial<AppSettings>) =>
       setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
 
+    const loadDemo = () => setState((s) => buildDemoState(s.language ?? deviceLanguage(), todayISO()));
+
     const deleteAll = () => {
       kv.remove(STORAGE_KEY);
       setState(initialState());
@@ -307,6 +315,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       answerNotYet,
       updateSettings,
       deleteAll,
+      loadDemo,
     };
   }, [mutateProfile]);
 

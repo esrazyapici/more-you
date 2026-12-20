@@ -18,7 +18,7 @@ import {
 import { useStore } from '@/store/app-store';
 
 export default function Settings() {
-  const { t, language, state, profile, reminder, setLanguage, updateProfile, setGoal, updateReminder, updateSettings, deleteAll } =
+  const { t, language, state, profile, reminder, setLanguage, updateProfile, setGoal, updateReminder, updateSettings, deleteAll, loadDemo } =
     useStore();
   const [permission, setPermission] = useState<PermissionStatus>('undetermined');
 
@@ -178,6 +178,28 @@ export default function Settings() {
         <Button label={t.settings.privacyOpen} variant="secondary" onPress={() => router.push('/privacy')} />
         <Button label={t.settings.export} variant="secondary" onPress={doExport} />
         <Button label={t.settings.deleteAll} variant="danger" onPress={doDelete} />
+      </Card>
+
+      <SectionTitle>{t.demo.load}</SectionTitle>
+      <Card muted>
+        <Small>{t.demo.hint}</Small>
+        <Button
+          label={t.demo.load}
+          variant="secondary"
+          onPress={() =>
+            confirmAction({
+              title: t.demo.load,
+              message: t.demo.confirm,
+              confirmLabel: t.common.continue,
+              cancelLabel: t.common.cancel,
+              onConfirm: () => {
+                loadDemo();
+                router.navigate('/');
+                showMessage(t.demo.switchHint);
+              },
+            })
+          }
+        />
       </Card>
 
       <Small style={{ textAlign: 'center' }}>{format(t.settings.version, { v: Constants.expoConfig?.version ?? '1.0.0' })}</Small>

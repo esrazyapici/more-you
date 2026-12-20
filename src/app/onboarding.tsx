@@ -10,7 +10,7 @@ import { useStore } from '@/store/app-store';
 type Step = 'language' | 'about' | 'cycle' | 'ready';
 
 export default function Onboarding() {
-  const { state, t, language, setLanguage, completeSetup, finishOnboarding } = useStore();
+  const { state, t, language, setLanguage, completeSetup, finishOnboarding, loadDemo } = useStore();
   const [step, setStep] = useState<Step>('language');
   const [name, setName] = useState('');
   const [gender, setGender] = useState<Gender | null>(null);
@@ -53,6 +53,18 @@ export default function Onboarding() {
               goAbout();
             }}
           />
+          <Card muted style={{ marginTop: space.lg }}>
+            <Small>{t.demo.hint}</Small>
+            <Button
+              label={t.demo.onboarding}
+              variant="secondary"
+              onPress={() => {
+                setLanguage(language);
+                loadDemo();
+                router.replace('/');
+              }}
+            />
+          </Card>
         </>
       )}
 

@@ -4,17 +4,19 @@ import { Pressable, Text, View } from 'react-native';
 
 import { MonthCalendar } from '@/components/month-calendar';
 import { MoodEntryRow, MoodPicker } from '@/components/mood';
+import { PartnerCard } from '@/components/partner-card';
 import { Body, Button, Card, Divider, EstimateBadge, Icon, Row, Screen, Small } from '@/components/ui';
 import { colors, space, type } from '@/constants/theme';
 import { predict, shouldShowLateCheck, upcomingPeriods } from '@/domain/cycle';
 import { diffDays, todayISO } from '@/domain/dates';
 import { nowTime } from '@/domain/mood';
+import { sharesFor } from '@/domain/partner';
 import type { MoodKey } from '@/domain/types';
 import { format, formatDate, formatTime } from '@/i18n/translations';
 import { useStore } from '@/store/app-store';
 
 export default function Home() {
-  const { t, language, profile, reminder, markPeriodStarted, answerNotYet, updateReminder, saveMoodEntry } = useStore();
+  const { t, state, language, profile, reminder, markPeriodStarted, answerNotYet, updateReminder, saveMoodEntry } = useStore();
   const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<MoodKey[]>([]);
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -116,6 +118,10 @@ export default function Home() {
           </View>
         </Card>
       ) : null}
+
+      {sharesFor(state, profile.id).map(({ owner, invite }) => (
+        <PartnerCard key={invite.id} owner={owner} invite={invite} t={t} today={today} />
+      ))}
 
       {/* Günlük ruh hâli */}
       <Card style={{ gap: space.md }}>

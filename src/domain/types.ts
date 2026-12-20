@@ -64,6 +64,8 @@ export type Invite = {
   createdAt: string;
   permissions: SharePermissions;
   revoked: boolean;
+  /** Davet edilen kişi bu cihazda ayrı bir profil olarak varsa o profilin id'si (isteğe bağlı). */
+  profileId?: string;
 };
 
 export type Profile = {
